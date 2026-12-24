@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Нейромост — интерактивная лаборатория нейроинтерфейсов</title>
+  <meta name="description" content="Как мозг превращает мысль в команду: интерактивная симуляция EEG, ECoG и intracortical-сигналов, схема «сигнал → декодер → команда», ограничения и этика нейроинтерфейсов.">
+  <meta name="theme-color" content="#04090d">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23071219'/%3E%3Cpath d='M11 38c7-18 14-18 21 0s14 18 21 0' fill='none' stroke='%23b9f23f' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='11' cy='38' r='4' fill='%232dd9f0'/%3E%3Ccircle cx='53' cy='38' r='4' fill='%23b9f23f'/%3E%3C/svg%3E">
+  <script>document.documentElement.classList.add('js');</script>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержанию</a>
+
+  <!-- Иконки -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <defs>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h15"/><path d="m13 6 6 6-6 6"/></symbol>
+      <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></symbol>
+      <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12 8 5.2Z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3"/></symbol>
+      <symbol id="i-activity" viewBox="0 0 24 24"><path d="M2 12h4l2.5-7 4 14 3-11 2 4H22"/></symbol>
+      <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7.2V18l-4 2v-7.8L4 5Z"/></symbol>
+      <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/><rect x="10" y="10" width="4" height="4" rx=".6"/><path d="M9 3v3.5M15 3v3.5M9 17.5V21M15 17.5V21M3 9h3.5M3 15h3.5M17.5 9H21M17.5 15H21"/></symbol>
+      <symbol id="i-command" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m7.5 9.5 3 2.5-3 2.5M13 14.5h3.5"/></symbol>
+      <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".9" fill="currentColor"/></symbol>
+      <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 2.8 7.8 7 10 4.2-2.2 7-5.6 7-10V6l-7-3Z"/><path d="m9 12 2.1 2.1L15 10"/></symbol>
+      <symbol id="i-shield-alert" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 2.8 7.8 7 10 4.2-2.2 7-5.6 7-10V6l-7-3Z"/><path d="M12 8.2v4.4M12 15.6h.01"/></symbol>
+      <symbol id="i-file-check" viewBox="0 0 24 24"><path d="M14 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V9l-6-6Z"/><path d="M14 3v6h6"/><path d="m8.5 15 2.2 2.2 4.3-4.4"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14.5v2.5"/></symbol>
+      <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M5 7h14"/><path d="m5 7-3 6a3 3 0 0 0 6 0L5 7Z"/><path d="m19 7-3 6a3 3 0 0 0 6 0l-3-6Z"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.8 3.5-6 7-6s6.2 2.2 7 6"/></symbol>
+      <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-3.6L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.6 3.6L20 15"/><path d="M20 20v-5h-5"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M9 2.5h6"/></symbol>
+      <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2.5" y="7" width="16.5" height="10" rx="2.5"/><path d="M22 10.5v3M6.5 10.5v3M10.5 10.5v3M14.5 10.5v3"/></symbol>
+      <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/><path d="M4.5 11.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8h.01"/></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.9 9l5.6 1.9-5.6 1.9L12 18.5l-1.9-5.7L4.5 10.9 10.1 9 12 3.5Z"/><path d="M19 16.5v3M17.5 18h3"/></symbol>
+      <symbol id="i-head-eeg" viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-7 7c0 2.2 1 3.8 2.3 4.9.8.7 1.2 1.4 1.2 2.1h7c0-.7.4-1.4 1.2-2.1C18 13.8 19 12.2 19 10a7 7 0 0 0-7-7Z"/><path d="M9.5 20h5"/><circle cx="8.8" cy="9.2" r="1" fill="currentColor" stroke="none"/><circle cx="14.6" cy="8.6" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12.6" r="1" fill="currentColor" stroke="none"/><path d="M8.8 9.2 12 12.6l2.6-4"/></symbol>
+      <symbol id="i-grid-ecog" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="4"/><path d="M3.5 12h17M9.2 6v12M14.8 6v12"/><circle cx="9.2" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.8" cy="12" r="1.2" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-array-intra" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="3.2" rx="1.2"/><path d="M7 6.7v8M10.3 6.7v11.5M13.7 6.7v11.5M17 6.7v8"/><circle cx="7" cy="15.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="10.3" cy="19.3" r="1.05" fill="currentColor" stroke="none"/><circle cx="13.7" cy="19.3" r="1.05" fill="currentColor" stroke="none"/><circle cx="17" cy="15.8" r="1.05" fill="currentColor" stroke="none"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="scroll-progress" aria-hidden="true"><span id="scrollBar"></span></div>
+
+  <!-- Шапка -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Нейромост — на главную">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40">
+            <defs>
+              <linearGradient id="brandGrad" x1="8" y1="24" x2="32" y2="24" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#2dd9f0"/><stop offset="1" stop-color="#b9f23f"/>
+              </linearGradient>
+            </defs>
+            <rect x="1" y="1" width="38" height="38" rx="12" fill="#08141d" stroke="rgba(148,196,220,.24)"/>
+            <path d="M8 24c4-10 8-10 12 0s8 10 12 0" fill="none" stroke="url(#brandGrad)" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="8" cy="24" r="2.4" fill="#2dd9f0"/>
+            <circle cx="32" cy="24" r="2.4" fill="#b9f23f"/>
+            <circle cx="20" cy="24" r="1.8" fill="#effcff"/>
+            <path d="M20 8.5V14M20 31.5V26" stroke="rgba(148,196,220,.45)" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>НЕЙРОМОСТ</strong>
+          <small>neuro&nbsp;lab</small>
+        </span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Основная навигация">
+        <a href="#simulator" data-nav="simulator">Симулятор</a>
+        <a href="#architecture" data-nav="architecture">Архитектура</a>
+        <a href="#technologies" data-nav="technologies">Технологии</a>
+        <a href="#limitations" data-nav="limitations">Ограничения</a>
+        <a href="#ethics" data-nav="ethics">Этика</a>
+        <a href="#sources" data-nav="sources">Источники</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="header-cta" href="#simulator">
+          К симулятору
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </a>
+        <button class="nav-toggle" id="navToggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mobileNav">
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="nav-backdrop" id="navBackdrop" aria-hidden="true"></div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Мобильная навигация">
+    <a href="#simulator" data-nav="simulator"><span>01</span>Симулятор</a>
+    <a href="#architecture" data-nav="architecture"><span>02</span>Архитектура</a>
+    <a href="#technologies" data-nav="technologies"><span>03</span>Технологии</a>
+    <a href="#limitations" data-nav="limitations"><span>04</span>Ограничения</a>
+    <a href="#ethics" data-nav="ethics"><span>05</span>Этика</a>
+    <a href="#sources" data-nav="sources"><span>06</span>Источники</a>
+    <a class="btn btn--primary mobile-nav-cta" href="#simulator">Запустить симулятор <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+  </nav>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" id="top">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow" data-reveal><span class="eyebrow-dot"></span>Интерактивная лаборатория нейроинтерфейсов</p>
+          <h1 data-reveal style="--reveal-delay:80ms">Мысль,<br>ставшая<br><span class="text-grad">командой.</span></h1>
+          <p class="hero-lead" data-reveal style="--reveal-delay:160ms">Нейроинтерфейсы считывают электрическую активность мозга и превращают намерение в действие. Разберитесь, как это работает, — от спайка одного нейрона до движения протеза.</p>
+          <div class="hero-actions" data-reveal style="--reveal-delay:240ms">
+            <a class="btn btn--primary" href="#simulator">
+              Запустить симулятор
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+            </a>
+            <a class="btn btn--ghost" href="#architecture">
+              <span class="btn-play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+              Как это работает
+            </a>
+          </div>
+          <dl class="hero-stats" data-reveal style="--reveal-delay:320ms">
+            <div><dt>технологии</dt><dd>3</dd></div>
+            <div><dt>частотный диапазон</dt><dd>0,5 Гц – 3 кГц</dd></div>
+            <div><dt>нейронов в мозге</dt><dd>≈ 86 млрд</dd></div>
+          </dl>
+        </div>
+
+        <div class="hero-visual" data-reveal style="--reveal-delay:180ms">
+          <div class="orb-wrap" id="orbWrap">
+            <div class="orb-glow" aria-hidden="true"></div>
+            <div class="orb" id="orb" aria-hidden="true">
+              <div class="orb-ring orb-ring--a"></div>
+              <div class="orb-ring orb-ring--b"></div>
+              <div class="orb-ring orb-ring--c"></div>
+              <div class="orb-sweep"></div>
+              <svg class="orb-net" id="orbNet" viewBox="0 0 520 520" aria-hidden="true" focusable="false"></svg>
+              <div class="orb-core">
+                <span class="orb-kicker">M1 · МОТОРНАЯ КОРА</span>
+                <strong class="orb-value">14,2</strong>
+                <span class="orb-unit">Гц · сенсомоторный ритм</span>
+              </div>
+            </div>
+
+            <div class="float-card float-card--spike" aria-hidden="true">
+              <div class="fc-head">
+                <span class="live-dot"></span>
+                <span>SPIKE · U-04</span>
+                <span class="fc-time">+0,42 мс</span>
+              </div>
+              <svg class="spark" viewBox="0 0 190 44" preserveAspectRatio="none">
+                <path class="spark-base" d="M0 26H36l5-2 4 6 5-22 5 28 5-14 5 4h24l6-2 4 5 5-18 5 23 5-11 5 3h24l6-1 4 5 4-21 5 26 5-13 5 4h15"/>
+                <path class="spark-glow" d="M0 26H36l5-2 4 6 5-22 5 28 5-14 5 4h24l6-2 4 5 5-18 5 23 5-11 5 3h24l6-1 4 5 4-21 5 26 5-13 5 4h15"/>
+              </svg>
+            </div>
+
+            <div class="float-card float-card--intent" aria-hidden="true">
+              <span class="fc-label">Намерение</span>
+              <strong>Сжать кисть</strong>
+              <div class="fc-progress"><span></span></div>
+            </div>
+
+            <div class="float-card float-card--conf" aria-hidden="true">
+              <div class="fc-conf-top"><span class="fc-label">Декодер</span><span class="live-dot"></span></div>
+              <strong><span id="heroConf">94</span><small>%</small></strong>
+              <span class="fc-sub">ECoG · high-γ</span>
+            </div>
+
+            <span class="orb-tag orb-tag--a" aria-hidden="true">α 10 Гц</span>
+            <span class="orb-tag orb-tag--b" aria-hidden="true">γ 80 Гц</span>
+            <span class="orb-tag orb-tag--c" aria-hidden="true">β 20 Гц</span>
+          </div>
+          <p class="hero-caption" aria-hidden="true"><span>FIG. 01</span> Ансамбль нейронов · принципиальная схема</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- СИМУЛЯТОР -->
+    <section class="section simulator" id="simulator">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <p class="kicker"><span class="kicker-num">01</span>Симулятор сигналов</p>
+          <h2>Загляните внутрь <span class="text-grad">нейросигнала</span></h2>
+          <p class="section-lead">Выберите технологию и мысленную задачу. Canvas в реальном времени покажет, как выглядит активность мозга, а декодер — как она превращается в команду.</p>
+        </div>
+
+        <div class="sim-shell" id="simShell" data-mode="eeg" data-reveal>
+          <div class="sim-topbar">
+            <div class="mode-tabs" id="modeTabs" role="tablist" aria-label="Тип нейроинтерфейса">
+              <button class="mode-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="simShell" data-mode="eeg" id="tab-eeg">
+                <span class="mode-abbr">EEG</span>
+                <span class="mode-desc">кожа головы</span>
+              </button>
+              <button class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="simShell" data-mode="ecog" id="tab-ecog" tabindex="-1">
+                <span class="mode-abbr">ECoG</span>
+                <span class="mode-desc">поверхность коры</span>
+              </button>
+              <button class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="simShell" data-mode="intra" id="tab-intra" tabindex="-1">
+                <span class="mode-abbr">Intracortical</span>
+                <span class="mode-desc">внутри ткани мозга</span>
+              </button>
+            </div>
+            <button class="sim-toggle" id="simToggle" type="button" aria-label="Приостановить симуляцию">
+              <svg class="icon" aria-hidden="true"><use id="simToggleIcon" href="#i-pause"/></svg>
+              <span id="simToggleText">Пауза</span>
+            </button>
+          </div>
+
+          <div class="sim-grid">
+            <div class="scope">
+              <div class="scope-head">
+                <div class="scope-title">
+                  <span class="live-dot" aria-hidden="true"></span>
+                  <span id="scopeTitle">EEG · 8 каналов · кожа головы</span>
+                </div>
+                <div class="scope-legend" aria-label="Обозначения на графике">
+                  <span><i class="legend-dot legend-dot--raw"></i><span id="legendRaw">сырой сигнал</span></span>
+                  <span><i class="legend-dot legend-dot--extra"></i><span id="legendExtra">огибающая ERD</span></span>
+                  <span class="scope-scale" id="scopeScale">−100 … +100 мкВ</span>
+                </div>
+              </div>
+
+              <div class="canvas-wrap" id="canvasWrap">
+                <canvas id="signalCanvas" role="img" aria-label="Интерактивная симуляция сигналов мозга. Выберите тип интерфейса и мысленную задачу, чтобы увидеть, как меняется сигнал.">Ваш браузер не поддерживает Canvas — график сигнала недоступен.</canvas>
+                <div class="pause-badge" id="pauseBadge" aria-hidden="true">
+                  <svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg>
+                  Пауза
+                </div>
+              </div>
+
+              <div class="scope-foot">
+                <div class="task-picker" role="group" aria-label="Мысленная задача">
+                  <span class="task-label">Мысленная задача</span>
+                  <div class="task-chips">
+                    <button class="task-chip is-active" type="button" data-task="hand" aria-pressed="true">Сжать кисть</button>
+                    <button class="task-chip" type="button" data-task="cursor" aria-pressed="false">Двигать курсор</button>
+                    <button class="task-chip" type="button" data-task="speech" aria-pressed="false">Произнести слово</button>
+                  </div>
+                </div>
+                <button class="sim-trigger" id="simTrigger" type="button">
+                  <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>
+                  Смоделировать импульс
+                </button>
+              </div>
+            </div>
+
+            <aside class="decoder-panel" aria-label="Панель декодера">
+              <div class="decoder-head">
+                <span class="panel-label">Декодер</span>
+                <span class="status-pill is-idle" id="decoderStatus">покой</span>
+              </div>
+
+              <div class="command-display">
+                <span class="panel-label">Команда</span>
+                <div class="command-value is-idle" id="commandValue">Покой · команды нет</div>
+                <p class="command-hint" id="commandHint">Фоновая активность: декодер ждёт устойчивого изменения ритмов.</p>
+              </div>
+
+              <div class="confidence">
+                <div class="conf-row">
+                  <span>Уверенность декодера</span>
+                  <strong id="confidenceValue">18%</strong>
+                </div>
+                <div class="meter" role="progressbar" aria-label="Уверенность декодера" aria-valuemin="0" aria-valuemax="100" aria-valuenow="18" id="confidenceMeter">
+                  <span id="confidenceBar"></span>
+                </div>
+              </div>
+
+              <div class="pipeline-mini" aria-label="Этапы обработки сигнала">
+                <div class="mini-stage" id="stageElectrode"><i></i><span>Электрод</span></div>
+                <span class="mini-link" aria-hidden="true"></span>
+                <div class="mini-stage" id="stageFilter"><i></i><span>Фильтр</span></div>
+                <span class="mini-link" aria-hidden="true"></span>
+                <div class="mini-stage" id="stageFeatures"><i></i><span>Признаки</span></div>
+                <span class="mini-link" aria-hidden="true"></span>
+                <div class="mini-stage" id="stageModel"><i></i><span>ML-модель</span></div>
+              </div>
+
+              <div class="bands">
+                <div class="bands-head">
+                  <span>Спектр активности</span>
+                  <span class="bands-unit">отн. мощность</span>
+                </div>
+                <div class="bands-list" id="bandsList"></div>
+              </div>
+            </aside>
+          </div>
+
+          <div class="sim-metrics" aria-label="Характеристики выбранной технологии">
+            <div class="metric">
+              <span class="metric-label">Частотный диапазон</span>
+              <strong id="metricBand">0,5–100 Гц</strong>
+              <small id="metricBandNote">ритмы коры: α, β, γ</small>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Разрешение</span>
+              <strong id="metricResolution">≈ 1–3 см</strong>
+              <small id="metricResolutionNote">сумма миллионов нейронов</small>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Контакт с мозгом</span>
+              <strong id="metricContact">Неинвазивный</strong>
+              <small id="metricContactNote">электроды на коже головы</small>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Каналов</span>
+              <strong id="metricChannels">8–256</strong>
+              <small id="metricChannelsNote">стандартные системы</small>
+            </div>
+          </div>
+        </div>
+
+        <p class="sim-note" data-reveal>
+          <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+          Демонстрационная модель: сигналы и оценки уверенности синтезируются алгоритмически и не являются медицинскими данными.
+        </p>
+        <p class="sr-only" id="simLive" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- АРХИТЕКТУРА -->
+    <section class="section section--band architecture" id="architecture">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <p class="kicker"><span class="kicker-num">02</span>Как это работает</p>
+          <h2>Сигнал → декодер → <span class="text-grad">команда</span></h2>
+          <p class="section-lead">Между мыслью и движением протеза — цепочка из четырёх превращений. На каждом шаге часть информации теряется, поэтому качество каждого звена определяет результат.</p>
+        </div>
+
+        <div class="arch" data-reveal>
+          <div class="arch-flow">
+            <article class="arch-node arch-node--signal">
+              <div class="arch-node-top">
+                <span class="arch-idx">01</span>
+                <span class="arch-icon"><svg class="icon" aria-hidden="true"><use href="#i-activity"/></svg></span>
+              </div>
+              <h3>Сигнал</h3>
+              <p class="arch-desc">Нейроны общаются электрическими импульсами. Электроды улавливают суммарную активность и превращают её в поток чисел.</p>
+              <ol class="arch-list">
+                <li><span>01</span>Электрод снимает разность потенциалов</li>
+                <li><span>02</span>Усилитель и АЦП оцифровывают сигнал</li>
+                <li><span>03</span>Поток отсчётов от 8 до 1000+ каналов</li>
+              </ol>
+              <div class="arch-tags"><span>EEG</span><span>ECoG</span><span>Intracortical</span></div>
+            </article>
+
+            <div class="arch-link" aria-hidden="true">
+              <span class="arch-pulse"></span>
+              <svg class="icon" viewBox="0 0 24 24"><use href="#i-arrow-right"/></svg>
+            </div>
+
+            <article class="arch-node arch-node--decoder">
+              <div class="arch-node-top">
+                <span class="arch-idx">02</span>
+                <span class="arch-icon"><svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg></span>
+              </div>
+              <h3>Декодер</h3>
+              <p class="arch-desc">Фильтры очищают сигнал, признаки описывают его состояние, а модель машинного обучения оценивает, какое намерение за ним стоит.</p>
+              <ol class="arch-list">
+                <li><span>01</span>Полосовая фильтрация и подавление шума</li>
+                <li><span>02</span>Признаки: мощности ритмов, спайки, фазы</li>
+                <li><span>03</span>Классификация или регрессия намерения</li>
+              </ol>
+              <div class="arch-tags"><span>Фильтры</span><span>Признаки</span><span>ML-модель</span></div>
+            </article>
+
+            <div class="arch-link" aria-hidden="true">
+              <span class="arch-pulse"></span>
+              <svg class="icon" viewBox="0 0 24 24"><use href="#i-arrow-right"/></svg>
+            </div>
+
+            <article class="arch-node arch-node--command">
+              <div class="arch-node-top">
+                <span class="arch-idx">03</span>
+                <span class="arch-icon"><svg class="icon" aria-hidden="true"><use href="#i-command"/></svg></span>
+              </div>
+              <h3>Команда</h3>
+              <p class="arch-desc">Декодер выдаёт управляющий сигнал для внешнего устройства — курсора, протеза, инвалидной коляски или синтезатора речи.</p>
+              <ol class="arch-list">
+                <li><span>01</span>Сглаживание и порог уверенности</li>
+                <li><span>02</span>Преобразование в понятную инструкцию</li>
+                <li><span>03</span>Исполнение и проверка результата</li>
+              </ol>
+              <div class="arch-tags"><span>Курсор</span><span>Протез</span><span>Речь</span></div>
+            </article>
+          </div>
+
+          <div class="arch-feedback">
+            <span class="arch-feedback-icon"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></span>
+            <p><strong>Обратная связь.</strong> Человек видит или чувствует результат действия, и мозг корректирует намерение. Этот замкнутый контур делает управление точнее — и меняет сам сигнал.</p>
+          </div>
+        </div>
+
+        <div class="arch-example" data-reveal>
+          <div class="example-label"><span class="live-dot" aria-hidden="true"></span>Пример</div>
+          <ol class="example-steps">
+            <li><span>Намерение</span>«Сжать кисть»</li>
+            <li><span>Сигнал</span>Спайки нейронов M1, 300–3000 Гц</li>
+            <li><span>Декодер</span>Паттерн «сжать» · уверенность 96%</li>
+            <li><span>Команда</span>Мотор протеза сжимает кисть</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ТЕХНОЛОГИИ -->
+    <section class="section technologies" id="technologies">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <p class="kicker"><span class="kicker-num">03</span>Технологии</p>
+          <h2>Три способа <span class="text-grad">услышать мозг</span></h2>
+          <p class="section-lead">Чем ближе электрод к нейронам, тем больше деталей и тем выше цена вмешательства. Выберите компромисс под задачу.</p>
+        </div>
+
+        <div class="tech-grid">
+          <article class="tech-card tech-card--eeg" data-reveal>
+            <div class="tech-top">
+              <span class="tech-code">01 / неинвазивный</span>
+              <span class="tech-icon"><svg class="icon" aria-hidden="true"><use href="#i-head-eeg"/></svg></span>
+            </div>
+            <h3><span class="tech-abbr">EEG</span><span class="tech-full">Электроэнцефалография</span></h3>
+            <p class="tech-desc">Суммарная активность миллионов нейронов, снятая с кожи головы. Безопасно и доступно, но череп и кожа размывают сигнал.</p>
+            <div class="tech-scope" aria-hidden="true">
+              <svg viewBox="0 0 300 64" preserveAspectRatio="none">
+                <path d="M0 22c10-12 18 12 28 0s18 12 28 0 18 12 28 0 18-12 28 0 18-12 28 0 18 12 28 0 18-9 28-2 18 10 28 2 18-10 28-2 18 8 28 2"/>
+                <path class="trace-b" d="M0 44c9 10 17-10 26 0s17 10 26 0 17-10 26 0 17 10 26 0 17-8 26-1 17 8 26 1 17-8 26-1 17 8 26 1 17-8 26-1 17 8 26 1 17-7 26 0"/>
+              </svg>
+            </div>
+            <dl class="tech-specs">
+              <div><dt>Контакт</dt><dd>Кожа головы</dd></div>
+              <div><dt>Разрешение</dt><dd>≈ 1–3 см</dd></div>
+              <div><dt>Полоса</dt><dd>0,5–100 Гц</dd></div>
+              <div><dt>Каналы</dt><dd>8–256</dd></div>
+            </dl>
+            <p class="tech-best"><strong>Хорошо для:</strong> портативных интерфейсов, нейрореабилитации, исследований сна и внимания, массовых BCI-игр.</p>
+            <div class="tech-tags"><span>Без операции</span><span>Низкая стоимость</span><span>Больше шума</span></div>
+            <button class="tech-btn" type="button" data-goto-mode="eeg">Показать в симуляторе <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+          </article>
+
+          <article class="tech-card tech-card--ecog" data-reveal style="--reveal-delay:100ms">
+            <div class="tech-top">
+              <span class="tech-code">02 / субдуральный</span>
+              <span class="tech-icon"><svg class="icon" aria-hidden="true"><use href="#i-grid-ecog"/></svg></span>
+            </div>
+            <h3><span class="tech-abbr">ECoG</span><span class="tech-full">Электрокортикография</span></h3>
+            <p class="tech-desc">Гибкая сетка электродов на поверхности коры, под твёрдой мозговой оболочкой. Нужна операция, зато сигнал точнее и стабильнее.</p>
+            <div class="tech-scope" aria-hidden="true">
+              <svg viewBox="0 0 300 64" preserveAspectRatio="none">
+                <path d="M0 34c14-16 24 14 38-2s24 12 38-4 20 10 34 0 12-28 20-24 10 26 18 22 10-24 18-18 12 24 20 20 12-22 20-18 12 20 22 16 16-12 28-8 22 8 34 4"/>
+                <path class="trace-b" d="M0 48c14-4 22 4 36 0s24-4 38 0 24 2 38-2 24-2 38 2 24 2 38-2 24-2 38 2 24 2 38-2 24-2 38 2"/>
+              </svg>
+            </div>
+            <dl class="tech-specs">
+              <div><dt>Контакт</dt><dd>Поверхность коры</dd></div>
+              <div><dt>Разрешение</dt><dd>≈ 1–5 мм</dd></div>
+              <div><dt>Полоса</dt><dd>0,5–200 Гц</dd></div>
+              <div><dt>Каналы</dt><dd>16–256+</dd></div>
+            </dl>
+            <p class="tech-best"><strong>Хорошо для:</strong> картирования речи и моторики, точных нейропротезов, эпилептологического мониторинга.</p>
+            <div class="tech-tags"><span>Операция</span><span>Высокий SNR</span><span>Стабильность</span></div>
+            <button class="tech-btn" type="button" data-goto-mode="ecog">Показать в симуляторе <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+          </article>
+
+          <article class="tech-card tech-card--intra" data-reveal style="--reveal-delay:200ms">
+            <div class="tech-top">
+              <span class="tech-code">03 / инвазивный</span>
+              <span class="tech-icon"><svg class="icon" aria-hidden="true"><use href="#i-array-intra"/></svg></span>
+            </div>
+            <h3><span class="tech-abbr">Intracortical</span><span class="tech-full">Внутрикортикальные массивы</span></h3>
+            <p class="tech-desc">Микроэлектроды проникают в кору и слышат отдельные нейроны. Максимальная детализация и скорость — но ткань со временем реагирует на имплант.</p>
+            <div class="tech-scope" aria-hidden="true">
+              <svg viewBox="0 0 300 64" preserveAspectRatio="none">
+                <path d="M0 44c18-10 26 10 44 0s22 8 40-2 22 6 40-4 22 2 40-4 22 4 40-2 22 2 40-4 20 2 36 0"/>
+                <g class="spikes">
+                  <path d="M22 44V26M58 42V22M64 44V30M112 44V18M118 44V28M124 46V24M170 40V14M176 42V22M182 42V26M222 40V20M252 42V18M258 44V28M264 44V22M286 40V26"/>
+                </g>
+              </svg>
+            </div>
+            <dl class="tech-specs">
+              <div><dt>Контакт</dt><dd>Внутри коры</dd></div>
+              <div><dt>Разрешение</dt><dd>≈ 50–100 мкм</dd></div>
+              <div><dt>Полоса</dt><dd>0,3–3000 Гц</dd></div>
+              <div><dt>Каналы</dt><dd>96–1024+</dd></div>
+            </dl>
+            <p class="tech-best"><strong>Хорошо для:</strong> высокоскоростных нейропротезов, управления курсором и рукой-роботом, восстановления речи.</p>
+            <div class="tech-tags"><span>Имплант</span><span>Максимальный SNR</span><span>Риск глиоза</span></div>
+            <button class="tech-btn" type="button" data-goto-mode="intra">Показать в симуляторе <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+          </article>
+        </div>
+
+        <p class="table-note" data-reveal>Цифры ориентировочные: конкретные характеристики зависят от системы, задачи и человека. SNR — отношение сигнала к шуму.</p>
+      </div>
+    </section>
+
+    <!-- ОГРАНИЧЕНИЯ -->
+    <section class="section section--band limitations" id="limitations">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <p class="kicker"><span class="kicker-num">04</span>Ограничения</p>
+          <h2>Почему это всё ещё <span class="text-grad">сложно</span></h2>
+          <p class="section-lead">Нейроинтерфейсы уже возвращают людям движение и речь в лабораториях и клинических исследованиях. Но между эффектной демонстрацией и надёжным устройством на каждый день — несколько принципиальных барьеров.</p>
+        </div>
+
+        <div class="limits-grid">
+          <article class="limit-card" data-reveal>
+            <div class="limit-top"><span class="limit-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield-check"/></svg></span><span class="limit-idx">01</span></div>
+            <h3>Биология</h3>
+            <p>Иммунный ответ и глиальная капсула вокруг электродов со временем ослабляют сигнал. Чем дольше имплант в мозге, тем важнее сохранить рабочие нейроны рядом с ним.</p>
+          </article>
+          <article class="limit-card" data-reveal style="--reveal-delay:70ms">
+            <div class="limit-top"><span class="limit-icon"><svg class="icon" aria-hidden="true"><use href="#i-activity"/></svg></span><span class="limit-idx">02</span></div>
+            <h3>Шум и артефакты</h3>
+            <p>EEG чувствителен к морганию, движению мышц и сети 50 Гц. Импланты ловят меньше помех, но и они не застрахованы от наводок и артефактов движения.</p>
+          </article>
+          <article class="limit-card" data-reveal style="--reveal-delay:140ms">
+            <div class="limit-top"><span class="limit-icon"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></span><span class="limit-idx">03</span></div>
+            <h3>Дрейф и калибровка</h3>
+            <p>Сигнал меняется из-за усталости, лекарств, положения тела и пластичности мозга. Декодеру приходится периодически подстраиваться, иначе точность падает.</p>
+          </article>
+          <article class="limit-card" data-reveal>
+            <div class="limit-top"><span class="limit-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><span class="limit-idx">04</span></div>
+            <h3>Задержка и надёжность</h3>
+            <p>Протез или курсор должны отвечать быстро и предсказуемо. Ложное срабатывание — не просто баг, а риск травмы, поэтому нужны сглаживание и подтверждение команд.</p>
+          </article>
+          <article class="limit-card" data-reveal style="--reveal-delay:70ms">
+            <div class="limit-top"><span class="limit-icon"><svg class="icon" aria-hidden="true"><use href="#i-battery"/></svg></span><span class="limit-idx">05</span></div>
+            <h3>Энергия и тепло</h3>
+            <p>Сотни каналов требуют энергии и беспроводной передачи данных. При этом нагрев ткани строго ограничен, а замена батареи — отдельная операция.</p>
+          </article>
+          <article class="limit-card" data-reveal style="--reveal-delay:140ms">
+            <div class="limit-top"><span class="limit-icon"><svg class="icon" aria-hidden="true"><use href="#i-database"/></svg></span><span class="limit-idx">06</span></div>
+            <h3>Мало данных</h3>
+            <p>Модели обучают на часах записей конкретного человека. Такие декодеры плохо переносятся на других людей и требуют длительной калибровки.</p>
+          </article>
+        </div>
+
+        <aside class="callout" data-reveal>
+          <span class="callout-mark" aria-hidden="true">“</span>
+          <p><strong>Нейроинтерфейс не читает мысли.</strong> Он регистрирует электрические паттерны, связанные с намерением, и статистически сопоставляет их с командами. Чем меньше нейронов «слышит» электрод, тем точнее декодирование — и тем выше цена вмешательства.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ЭТИКА -->
+    <section class="section ethics" id="ethics">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <p class="kicker"><span class="kicker-num">05</span>Этика</p>
+          <h2>Технология, которая требует <span class="text-grad">доверия</span></h2>
+          <p class="section-lead">Когда устройство получает доступ к сигналам, из которых складываются намерения и речь, вопросы приватности и власти становятся не менее важными, чем характеристики электродов.</p>
+        </div>
+
+        <div class="ethics-layout">
+          <aside class="ethics-aside" data-reveal>
+            <div class="ethics-card">
+              <span class="panel-label">Чек-лист</span>
+              <h3>Четыре вопроса, которые стоит задать до имплантации</h3>
+              <ol class="ethics-questions">
+                <li><span>01</span><p>Кто владеет моими нейроданными и где они хранятся?</p></li>
+                <li><span>02</span><p>Что произойдёт, если я решу выйти из исследования или удалить имплант?</p></li>
+                <li><span>03</span><p>Кто несёт ответственность, если декодер ошибётся?</p></li>
+                <li><span>04</span><p>Будет ли технология доступна не только тем, кто может заплатить?</p></li>
+              </ol>
+              <div class="ethics-card-foot">
+                <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+                <p>В США имплантируемые BCI-устройства проходят оценку FDA. В 2021 году агентство выпустило руководство по их доклиническим и клиническим исследованиям.</p>
+              </div>
+            </div>
+          </aside>
+
+          <div class="principles">
+            <article class="principle" data-reveal>
+              <span class="principle-icon"><svg class="icon" aria-hidden="true"><use href="#i-file-check"/></svg></span>
+              <div><h3>Осознанное согласие</h3><p>Человек понимает риски операции, пользу, альтернативы и свои права. Согласие — это процесс, который можно остановить в любой момент, а не подпись под договором.</p></div>
+            </article>
+            <article class="principle" data-reveal style="--reveal-delay:70ms">
+              <span class="principle-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span>
+              <div><h3>Нейроприватность</h3><p>Записи мозговой активности — одни из самых чувствительных данных. Нужно знать, кто их собирает, где они хранятся, как используются и как удаляются.</p></div>
+            </article>
+            <article class="principle" data-reveal style="--reveal-delay:140ms">
+              <span class="principle-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield-alert"/></svg></span>
+              <div><h3>Безопасность и обратимость</h3><p>Приоритет — жизнь, здоровье и комфорт человека. Имплант не должен становиться пожизненной ловушкой, а отказ от устройства — наказанием.</p></div>
+            </article>
+            <article class="principle" data-reveal>
+              <span class="principle-icon"><svg class="icon" aria-hidden="true"><use href="#i-scale"/></svg></span>
+              <div><h3>Справедливый доступ</h3><p>Если технология стоит как квартира, она рискует стать привилегией. Исследования и политика должны думать о доступности и разных группах людей.</p></div>
+            </article>
+            <article class="principle" data-reveal style="--reveal-delay:70ms">
+              <span class="principle-icon"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span>
+              <div><h3>Агентность и идентичность</h3><p>Устройство расширяет возможности человека, а не подменяет его волю. Границы между «я» и алгоритмом стоит обсуждать открыто и заранее.</p></div>
+            </article>
+            <article class="principle" data-reveal style="--reveal-delay:140ms">
+              <span class="principle-icon"><svg class="icon" aria-hidden="true"><use href="#i-ban"/></svg></span>
+              <div><h3>Защита от принуждения</h3><p>Нейроданные не должны использоваться против человека — в найме, учёбе, страховании или уголовном процессе. Свобода мысли неприкосновенна.</p></div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ИСТОЧНИКИ -->
+    <section class="section section--band sources" id="sources">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <p class="kicker"><span class="kicker-num">06</span>Источники</p>
+          <h2>Первоисточники <span class="text-grad">NIH и FDA</span></h2>
+          <p class="section-lead">Официальные материалы для дальнейшего изучения: исследования, клинические испытания и регуляторные документы.</p>
+        </div>
+
+        <div class="source-groups">
+          <div class="source-group" data-reveal>
+            <div class="source-group-head">
+              <span class="source-badge source-badge--nih">NIH</span>
+              <div>
+                <h3>Национальные институты здоровья США</h3>
+                <p>National Institutes of Health</p>
+              </div>
+            </div>
+            <ul class="source-list">
+              <li>
+                <a href="https://braininitiative.nih.gov/" target="_blank" rel="noopener noreferrer">
+                  <span class="source-text"><strong>BRAIN Initiative</strong><small>Инициатива NIH по картированию нейронных цепей и созданию нейротехнологий нового поколения.</small><em>braininitiative.nih.gov</em></span>
+                  <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+                </a>
+              </li>
+              <li>
+                <a href="https://www.ninds.nih.gov/" target="_blank" rel="noopener noreferrer">
+                  <span class="source-text"><strong>NINDS</strong><small>Национальный институт неврологических расстройств и инсульта.</small><em>ninds.nih.gov</em></span>
+                  <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+                </a>
+              </li>
+              <li>
+                <a href="https://clinicaltrials.gov/" target="_blank" rel="noopener noreferrer">
+                  <span class="source-text"><strong>ClinicalTrials.gov</strong><small>Реестр клинических исследований, включая испытания нейроинтерфейсов.</small><em>clinicaltrials.gov</em></span>
+                  <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+                </a>
+              </li>
+              <li>
+                <a href="https://reporter.nih.gov/" target="_blank" rel="noopener noreferrer">
+                  <span class="source-text"><strong>NIH RePORTER</strong><small>Поиск по финансируемым NIH исследовательским проектам.</small><em>reporter.nih.gov</em></span>
+                  <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="source-group" data-reveal style="--reveal-delay:100ms">
+            <div class="source-group-head">
+              <span class="source-badge source-badge--fda">FDA</span>
+              <div>
+                <h3>Управление по контролю качества пищевых продуктов и лекарственных средств США</h3>
+                <p>U.S. Food and Drug Administration</p>
+              </div>
+            </div>
+            <ul class="source-list">
+              <li>
+                <a href="https://www.fda.gov/medical-devices/products-and-medical-procedures/neurological-devices" target="_blank" rel="noopener noreferrer">
+                  <span class="source-text"><strong>Neurological Devices</strong><small>Раздел FDA о регулировании неврологических медицинских устройств.</small><em>fda.gov</em></span>
+                  <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+                </a>
+              </li>
+              <li>
+                <a href="https://www.fda.gov/regulatory-information/search-fda-guidance-documents/implanted-brain-computer-interface-bci-devices-patients-paralysis-or-amputation-non-clinical-testing" target="_blank" rel="noopener noreferrer">
+                  <span class="source-text"><strong>Implanted BCI Devices: Guidance for Industry and FDA Staff (2021)</strong><small>Руководство по доклинической оценке и клиническим исследованиям имплантируемых BCI для пациентов с параличом или ампутацией.</small><em>fda.gov</em></span>
+                  <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+                </a>
+              </li>
+              <li>
+                <a href="https://www.fda.gov/medical-devices/how-study-and-market-your-device/breakthrough-devices-program" target="_blank" rel="noopener noreferrer">
+                  <span class="source-text"><strong>Breakthrough Devices Program</strong><small>Программа ускоренного взаимодействия FDA для прорывных медицинских технологий.</small><em>fda.gov</em></span>
+                  <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+                </a>
+              </li>
+              <li>
+                <a href="https://www.fda.gov/medical-devices" target="_blank" rel="noopener noreferrer">
+                  <span class="source-text"><strong>Medical Devices</strong><small>Обзор того, как FDA оценивает безопасность и эффективность медицинских устройств.</small><em>fda.gov</em></span>
+                  <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <p class="sources-note" data-reveal>Внешние ссылки ведут на официальные сайты NIH и FDA и открываются в новой вкладке. Материал носит просветительский характер и не заменяет консультацию врача.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ПОДВАЛ -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a class="brand" href="#top" aria-label="Нейромост — наверх">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 40 40">
+                <rect x="1" y="1" width="38" height="38" rx="12" fill="#08141d" stroke="rgba(148,196,220,.24)"/>
+                <path d="M8 24c4-10 8-10 12 0s8 10 12 0" fill="none" stroke="url(#brandGrad)" stroke-width="2.6" stroke-linecap="round"/>
+                <circle cx="8" cy="24" r="2.4" fill="#2dd9f0"/>
+                <circle cx="32" cy="24" r="2.4" fill="#b9f23f"/>
+                <circle cx="20" cy="24" r="1.8" fill="#effcff"/>
+              </svg>
+            </span>
+            <span class="brand-text"><strong>НЕЙРОМОСТ</strong><small>neuro&nbsp;lab</small></span>
+          </a>
+          <p>Интерактивная лаборатория, которая объясняет нейроинтерфейсы: от электрического сигнала до этических вопросов.</p>
+        </div>
+        <nav class="footer-nav" aria-label="Навигация в подвале">
+          <a href="#simulator">Симулятор</a>
+          <a href="#architecture">Архитектура</a>
+          <a href="#technologies">Технологии</a>
+          <a href="#limitations">Ограничения</a>
+          <a href="#ethics">Этика</a>
+          <a href="#sources">Источники</a>
+        </nav>
+        <a class="footer-top-btn" href="#top" aria-label="Вернуться наверх">
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"/></svg>
+        </a>
+      </div>
+      <div class="footer-bottom">
+        <p>© 2026 Нейромост. Просветительский проект. Не является медицинской рекомендацией.</p>
+        <p>HTML · CSS · Canvas — без внешних зависимостей.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
